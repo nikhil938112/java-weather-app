@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Weather App | Nikhil Kumar</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px;transition:background .5s,color .5s}
+  body.clear{background:linear-gradient(160deg,#0f2c52,#1a4a8a)}
+  body.clouds{background:linear-gradient(160deg,#1a1a2e,#2c2c4e)}
+  body.rain{background:linear-gradient(160deg,#0d1117,#1c2333)}
+  body.snow{background:linear-gradient(160deg,#1a2030,#253040)}
+  body.thunder{background:linear-gradient(160deg,#0d0d0d,#1a1a1a)}
+  body.default{background:linear-gradient(160deg,#0f172a,#1e293b)}
+  .color-clear{color:#93c5fd}.color-clouds{color:#94a3b8}.color-rain{color:#7dd3fc}.color-thunder{color:#c084fc}.color-snow{color:#bfdbfe}
+
+  h1{font-size:1rem;color:rgba(255,255,255,.4);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px}
+  .search-bar{display:flex;gap:10px;margin-bottom:28px;width:min(500px,100%)}
+  .search-bar input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;color:#fff;font-family:inherit;font-size:1rem;padding:12px 18px;backdrop-filter:blur(10px);transition:border-color .2s}
+  .search-bar input::placeholder{color:rgba(255,255,255,.4)}
+  .search-bar input:focus{outline:none;border-color:rgba(255,255,255,.4)}
+  .btn-search{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:12px;color:#fff;cursor:pointer;font-size:1rem;padding:12px 20px;backdrop-filter:blur(10px);transition:all .2s}
+  .btn-search:hover{background:rgba(255,255,255,.2)}
+  .quick-cities{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:24px}
+  .city-chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;color:rgba(255,255,255,.7);cursor:pointer;font-size:.78rem;font-weight:500;padding:5px 14px;transition:all .2s}
+  .city-chip:hover{background:rgba(255,255,255,.15);color:#fff}
+
+  .weather-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:24px;backdrop-filter:blur(20px);padding:32px;width:min(520px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .weather-icon{font-size:5rem;margin-bottom:12px;animation:float 3s ease-in-out infinite}
+  .temp{font-size:4.5rem;font-weight:800;color:#fff;line-height:1}
+  .desc{font-size:1.1rem;color:rgba(255,255,255,.7);text-transform:capitalize;margin:6px 0 20px}
+  .location{font-size:1rem;color:rgba(255,255,255,.5);margin-bottom:4px}
+  .city-name{font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:20px}
+  .details{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .det-box{background:rgba(255,255,255,.06);border-radius:12px;padding:14px 8px;text-align:center}
+  .det-icon{font-size:1.3rem;margin-bottom:4px}
+  .det-val{font-size:.95rem;font-weight:700;color:#fff}
+  .det-lbl{font-size:.68rem;color:rgba(255,255,255,.4)}
+  .minmax{font-size:.85rem;color:rgba(255,255,255,.5);margin-top:12px}
+  .error-msg{color:#f87171;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.25);border-radius:12px;padding:16px 20px;width:min(520px,100%);text-align:center;margin-bottom:16px;display:none}
+  .api-note{font-size:.75rem;color:rgba(255,255,255,.3);margin-top:24px;text-align:center;max-width:500px;line-height:1.6}
+  .skeleton{background:rgba(255,255,255,.06);border-radius:16px;padding:32px;width:min(520px,100%);text-align:center}
+  .skel-line{height:14px;background:rgba(255,255,255,.08);border-radius:6px;margin:8px auto;animation:pulse 1.5s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+</style>
+</head>
+<body class="default">
+<h1>☁ Weather App</h1>
+
+<div class="search-bar">
+  <input id="city-input" placeholder="Enter city name..." onkeydown="if(event.key==='Enter')search()"/>
+  <button class="btn-search" onclick="search()">🔍</button>
+</div>
+
+<div class="quick-cities">
+  <div class="city-chip" onclick="loadCity('Hyderabad')">Hyderabad</div>
+  <div class="city-chip" onclick="loadCity('Mumbai')">Mumbai</div>
+  <div class="city-chip" onclick="loadCity('Delhi')">Delhi</div>
+  <div class="city-chip" onclick="loadCity('London')">London</div>
+  <div class="city-chip" onclick="loadCity('New York')">New York</div>
+  <div class="city-chip" onclick="loadCity('Tokyo')">Tokyo</div>
+  <div class="city-chip" onclick="loadCity('Dubai')">Dubai</div>
+  <div class="city-chip" onclick="loadCity('Paris')">Paris</div>
+</div>
+
+<div class="error-msg" id="error-msg">⚠ City not found or API error. Check your API key.</div>
+<div id="weather-container"></div>
+
+<div class="api-note">
+  ⚙️ <strong>Connect to live data:</strong> Get a free API key at
+  <a href="https://openweathermap.org/api" target="_blank" style="color:rgba(255,255,255,.5)">openweathermap.org</a>
+  and update <code>API_KEY</code> in the script below. Until then, demo data is shown.
+</div>
+
+<script>
+// Replace with your free API key from https://openweathermap.org/api
+const API_KEY = 'YOUR_API_KEY_HERE';
+const DEMO_DATA = {
+  'hyderabad':{'city':'Hyderabad','country':'IN','temp':32,'feels':36,'min':28,'max':35,'humidity':65,'pressure':1008,'wind':4.2,'vis':8,'desc':'partly cloudy','icon':'⛅','bg':'clouds'},
+  'mumbai':   {'city':'Mumbai','country':'IN','temp':29,'feels':33,'min':26,'max':31,'humidity':80,'pressure':1010,'wind':5.8,'vis':6,'desc':'light rain','icon':'🌧','bg':'rain'},
+  'delhi':    {'city':'Delhi','country':'IN','temp':35,'feels':40,'min':30,'max':38,'humidity':45,'pressure':1005,'wind':3.5,'vis':5,'desc':'haze','icon':'🌫','bg':'clouds'},
+  'london':   {'city':'London','country':'GB','temp':15,'feels':13,'min':11,'max':17,'humidity':72,'pressure':1015,'wind':6.2,'vis':10,'desc':'overcast clouds','icon':'☁️','bg':'clouds'},
+  'new york': {'city':'New York','country':'US','temp':22,'feels':21,'min':18,'max':24,'humidity':60,'pressure':1018,'wind':7.1,'vis':10,'desc':'clear sky','icon':'☀️','bg':'clear'},
+  'tokyo':    {'city':'Tokyo','country':'JP','temp':26,'feels':28,'min':22,'max':29,'humidity':70,'pressure':1012,'wind':3.8,'vis':9,'desc':'few clouds','icon':'⛅','bg':'clear'},
+  'dubai':    {'city':'Dubai','country':'AE','temp':40,'feels':45,'min':37,'max':42,'humidity':35,'pressure':1003,'wind':4.5,'vis':10,'desc':'sunny','icon':'☀️','bg':'clear'},
+  'paris':    {'city':'Paris','country':'FR','temp':18,'feels':17,'min':14,'max':20,'humidity':68,'pressure':1016,'wind':5.3,'vis':10,'desc':'clear sky','icon':'☀️','bg':'clear'},
+};
+
+function search(){
+  const city=document.getElementById('city-input').value.trim();
+  if(!city)return;loadCity(city);
+}
+
+async function loadCity(city){
+  document.getElementById('city-input').value=city;
+  document.getElementById('error-msg').style.display='none';
+  document.getElementById('weather-container').innerHTML=`<div class="skeleton"><div class="skel-line" style="width:60%;height:60px;border-radius:50%;margin:auto;margin-bottom:16px"></div><div class="skel-line" style="width:40%"></div><div class="skel-line" style="width:70%"></div></div>`;
+
+  if(API_KEY==='YOUR_API_KEY_HERE'){
+    await new Promise(r=>setTimeout(r,600));
+    const d=DEMO_DATA[city.toLowerCase()];
+    if(d)renderWeather(d);
+    else{document.getElementById('error-msg').style.display='block';document.getElementById('weather-container').innerHTML='';}
+    return;
+  }
+
+  try{
+    const res=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`);
+    if(!res.ok)throw new Error('City not found');
+    const data=await res.json();
+    const icon=getIcon(data.weather[0].icon);
+    renderWeather({
+      city:data.name,country:data.sys.country,
+      temp:Math.round(data.main.temp),feels:Math.round(data.main.feels_like),
+      min:Math.round(data.main.temp_min),max:Math.round(data.main.temp_max),
+      humidity:data.main.humidity,pressure:data.main.pressure,
+      wind:data.wind.speed.toFixed(1),vis:(data.visibility/1000).toFixed(1),
+      desc:data.weather[0].description,icon,bg:getBg(data.weather[0].icon)
+    });
+  }catch(e){document.getElementById('error-msg').style.display='block';document.getElementById('weather-container').innerHTML='';}
+}
+
+function renderWeather(d){
+  document.body.className=d.bg||'default';
+  document.getElementById('weather-container').innerHTML=`
+    <div class="weather-card">
+      <div class="weather-icon">${d.icon}</div>
+      <div class="temp">${d.temp}°C</div>
+      <div class="desc">${d.desc}</div>
+      <div class="location">📍 ${d.country}</div>
+      <div class="city-name">${d.city}</div>
+      <div class="details">
+        <div class="det-box"><div class="det-icon">💧</div><div class="det-val">${d.humidity}%</div><div class="det-lbl">Humidity</div></div>
+        <div class="det-box"><div class="det-icon">💨</div><div class="det-val">${d.wind} m/s</div><div class="det-lbl">Wind</div></div>
+        <div class="det-box"><div class="det-icon">👁</div><div class="det-val">${d.vis} km</div><div class="det-lbl">Visibility</div></div>
+        <div class="det-box"><div class="det-icon">📊</div><div class="det-val">${d.pressure}</div><div class="det-lbl">Pressure</div></div>
+      </div>
+      <div class="minmax">↓ ${d.min}°C / ↑ ${d.max}°C | Feels like ${d.feels}°C</div>
+    </div>`;
+}
+
+function getIcon(code){const m={'01':'☀️','02':'⛅','03':'☁️','04':'☁️','09':'🌧','10':'🌦','11':'⛈','13':'❄️','50':'🌫'};return m[code.slice(0,2)]||'🌡'}
+function getBg(code){const m={'01':'clear','02':'clear','03':'clouds','04':'clouds','09':'rain','10':'rain','11':'thunder','13':'snow','50':'clouds'};return m[code.slice(0,2)]||'default'}
+
+loadCity('Hyderabad');
+</script>
+</body>
+</html>
